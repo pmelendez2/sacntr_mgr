@@ -9,7 +9,7 @@ description = "Standalone Docker Compose service manager"
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
-toml = "0.9"
+toml = "1.2"
 zeroize = "1"
 
 [profile.release]
