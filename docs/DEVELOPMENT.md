@@ -56,3 +56,34 @@ bash tests/test_install_lifecycle.sh
 
 This uses an isolated temporary home and installation directory.
 It does not modify production binaries or container configurations.
+
+## CI performance and cache verification
+
+The shared build environment action installs missing system
+prerequisites, configures the pinned Rust toolchain, restores
+the Cargo cache, and installs the precompiled dependency
+audit tool.
+
+Full CI validates application behavior, dependency security,
+AMD64 and ARM64 builds, release packages, and the installation
+lifecycle.
+
+Initial CI performance measurements:
+
+| Execution | Duration |
+| --- | ---: |
+| Original full CI baseline | 450 seconds |
+| Optimized main branch, cold cache | 81 seconds |
+| Optimized main branch, warm cache | 90 seconds |
+
+Combined application verification and compilation decreased
+from 40 seconds to 24 seconds after cache restoration.
+
+Overall execution time varies with runner availability and
+external package repository performance. Cache effectiveness
+should be evaluated using confirmed cache restoration and
+application build timings rather than total execution time alone.
+
+The shared Cargo cache is populated by successful main branch
+builds. Pull requests can restore the cache without publishing
+new cache entries.
