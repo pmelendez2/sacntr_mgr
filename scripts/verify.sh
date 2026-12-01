@@ -30,6 +30,7 @@ else
 fi
 cargo run --locked -- -c examples/sacntr_mgr.example.toml --validate-config
 bash scripts/audit-dependencies.sh
+python3 scripts/generate-third-party-notices.py --check
 for script in scripts/*.sh .githooks/pre-push; do bash -n "$script"; done
 if command -v shellcheck >/dev/null; then
     shellcheck scripts/*.sh .githooks/pre-push
