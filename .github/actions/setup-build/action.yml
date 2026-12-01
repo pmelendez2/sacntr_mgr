@@ -80,7 +80,7 @@ runs:
         workdir=$(mktemp -d)
         trap 'rm -rf -- "$workdir"' EXIT
 
-        printf 'int main(void) { return 0; }\\n' \
+        printf 'int main(void) { return 0; }\n' \
           > "$workdir/check.c"
 
         aarch64-linux-gnu-gcc \
