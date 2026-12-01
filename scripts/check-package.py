@@ -16,7 +16,8 @@ for target, machine in [('x86_64-unknown-linux-gnu', 62),
             assert not member.issym() and not member.islnk()
             assert member.name == name or member.name.startswith(name + '/')
             assert '..' not in Path(member.name).parts
-        for required in ('LICENSE', 'README.md', 'scripts/install.sh',
+        for required in ('LICENSE', 'THIRD_PARTY_NOTICES.txt', 'README.md',
+                         'scripts/install.sh',
                          'scripts/uninstall.sh', 'examples/sacntr_mgr.example.toml',
                          'docs/INSTALLATION.md', f'docs/releases/{version}.md'):
             assert f'{name}/{required}' in members, required

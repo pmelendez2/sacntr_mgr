@@ -16,3 +16,43 @@ Keep releases private until privacy, license, CI, both architectures,
 installation and governance are verified. Signed version tags must match
 `release/VERSION`. Release automation creates a draft for final review.
 Review and publish it only after the milestone is verified.
+
+
+## Continuous integration
+
+CI and release workflows share a version-pinned build setup action.
+
+Full CI verifies formatting, compilation, Clippy, automated tests,
+dependency auditing, privacy, shell scripts, both architectures,
+release packages and the isolated installation lifecycle.
+
+Documentation-only pull requests skip application compilation.
+Publication and documentation checks remain active.
+
+Cargo dependencies and compilation artifacts are cached for routine CI.
+Only successful main-branch builds populate shared caches. Production
+release builds do not restore or save CI compilation caches.
+
+## Third-party notices
+
+Regenerate dependency license notices whenever Cargo.lock changes:
+
+```bash
+python3 scripts/generate-third-party-notices.py
+python3 scripts/generate-third-party-notices.py --check
+```
+
+Review the generated notices before committing dependency changes.
+
+Release archives include the application license and third-party notices.
+
+## Installation regression testing
+
+After building and packaging both architectures, execute:
+
+```bash
+bash tests/test_install_lifecycle.sh
+```
+
+This uses an isolated temporary home and installation directory.
+It does not modify production binaries or container configurations.

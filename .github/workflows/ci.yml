@@ -64,3 +64,7 @@ jobs:
           python3 scripts/check-package.py
           cd dist
           sha256sum -c ./*.sha256
+
+      - name: Test installation lifecycle
+        if: steps.plan.outputs.plan != 'docs'
+        run: bash tests/test_install_lifecycle.sh
