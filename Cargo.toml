@@ -1,0 +1,18 @@
+[package]
+name = "sacntr_mgr"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Standalone Docker Compose service manager"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+toml = "0.9"
+zeroize = "1"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

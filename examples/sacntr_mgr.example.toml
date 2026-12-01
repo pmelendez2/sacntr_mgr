@@ -1,0 +1,28 @@
+# Copy to ~/.config/sacntr_mgr.toml and edit before use.
+[runtime]
+since_time = "10m"
+log_tail = 100
+
+[secrets]
+age_file = "/opt/example/config/environment.age"
+identity_dir = "/opt/example/identities"
+identity_suffix = ".agekey"
+
+[secrets.identity_names]
+example = "example-host"
+
+[services.web]
+compose = "/opt/example/web/compose.yml"
+project_name = "example-web"
+
+[services.web.env]
+TZ = "UTC"
+
+[services.worker]
+compose = "/opt/example/worker/compose.yml"
+project_name = "example-worker"
+secrets = ["WORKER_PASSWORD"]
+
+[services.worker.env]
+SERVER_HOST = "worker.example.com"
+TZ = "UTC"
