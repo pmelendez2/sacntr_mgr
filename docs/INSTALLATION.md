@@ -1,68 +1,136 @@
-# Installation
+<!-- SPDX-License-Identifier: MIT -->
 
-## Purpose
-Install the Linux executable and prepare user configuration.
+# Install on Linux
 
-## Intended Audience
-Linux administrators.
+**Purpose:** Install a verified release, prepare configuration and validate readiness before managing standalone Compose projects.
 
-Install Docker with Compose v2 and AGE if encrypted variables are needed.
-For a release archive, verify its SHA-256 checksum using `sha256sum -c`,
-extract it, enter its directory, and run `bash scripts/install.sh` as your
-normal user. The installer uses sudo only for binary installation.
+**Intended audience:** Linux users and administrators.
 
-For source builds, install Rust with Cargo, a native C linker and, for
-cross-compiling ARM64 on AMD64, `gcc-aarch64-linux-gnu`, `libc6-dev-arm64-cross` and the Rust target
-`aarch64-unknown-linux-gnu`. Run `bash scripts/build.sh native`, then
-`bash scripts/install.sh`.
+Development target: <!-- current-version:sacntr_mgr -->0.1.0<!-- /current-version:sacntr_mgr -->
 
-Edit `~/.config/sacntr_mgr.toml`. Existing configuration is never
-replaced. Validate with `sacntr_mgr --validate-config`.
+## 1. Prerequisites
 
-## Migration from the original application
-
-Before installing, copy the old `~/.config/sacntr_mgr/sacntr_mgr.toml`
-to the new `~/.config/sacntr_mgr.toml` only if the destination does not
-exist. Keep the original. Edit the new copy: change each top-level
-`[stacks.NAME]` and `[stacks.NAME.env]` to `[services.NAME]` and
-`[services.NAME.env]`. Preserve existing `compose`, `project_name`,
-`runtime`, secrets and environment values. Validate with the candidate
-binary before installing. There is no legacy schema alias.
-
-## Uninstall
-
-Run `bash scripts/uninstall.sh`. This preserves configurations and does
-not stop or remove containers.
-
-
-## Release archive installation
-
-Download the archive and corresponding SHA-256 checksum for your
-Linux architecture from the project releases page.
-
-For AMD64, the installation sequence is:
+Use a compatible 64-bit Linux GNU libc environment with Docker Engine,
+Docker Compose v2, Bash, `curl`, `tar`, `sha256sum` and `install`. AGE is
+required only for services that declare encrypted variables. The normal
+user must be authorized to operate Docker. The default binary installation
+uses `sudo`; do not run the installer itself with sudo.
 
 ```bash
-VERSION=0.1.0
-NAME="sacntr_mgr-$VERSION-x86_64-unknown-linux-gnu"
-
-sha256sum -c "$NAME.tar.gz.sha256"
-tar -xzf "$NAME.tar.gz"
-cd "$NAME"
-bash scripts/install.sh
-sacntr_mgr --version
-sacntr_mgr --validate-config
+uname -m
+docker compose version
 ```
 
-For ARM64, substitute `aarch64-unknown-linux-gnu` for the target.
+| Architecture | `uname -m` | Release target |
+| --- | --- | --- |
+| AMD64 | `x86_64` | `x86_64-unknown-linux-gnu` |
+| ARM64 | `aarch64` | `aarch64-unknown-linux-gnu` |
 
-Edit the installed example before executing live container operations.
+## 2. Download and install a published release
 
-## Alternate installation destination
+Select a published version from the
+[official releases page](https://github.com/pmelendez2/sacntr_mgr/releases).
+The commands below illustrate the initial release. Do not use a version
+until its release assets are available. Run the appropriate block on the
+matching Linux architecture, as your normal user. Each block stops if a
+command fails and uses a new temporary download directory.
 
-The installer and uninstaller support `SACNTR_MGR_INSTALL_DIR` for
-user-managed installation directories and isolated testing.
+### AMD64
 
-The default destination remains `/usr/local/bin`.
+```bash
+(
+    VERSION=0.1.0
+    NAME="sacntr_mgr-$VERSION-x86_64-unknown-linux-gnu"
+    BASE="https://github.com/pmelendez2/sacntr_mgr/releases/download/v$VERSION"
+    WORK=$(mktemp -d) || exit 1
+    cd "$WORK" || exit 1
+    curl -fLO "$BASE/$NAME.tar.gz" || exit 1
+    curl -fLO "$BASE/$NAME.tar.gz.sha256" || exit 1
+    sha256sum -c "$NAME.tar.gz.sha256" || exit 1
+    tar -xzf "$NAME.tar.gz" || exit 1
+    cd "$NAME" || exit 1
+    bash scripts/install.sh || exit 1
+    sacntr_mgr --version
+)
+```
 
-Use the same alternate destination for installation and uninstallation.
+### ARM64
+
+```bash
+(
+    VERSION=0.1.0
+    NAME="sacntr_mgr-$VERSION-aarch64-unknown-linux-gnu"
+    BASE="https://github.com/pmelendez2/sacntr_mgr/releases/download/v$VERSION"
+    WORK=$(mktemp -d) || exit 1
+    cd "$WORK" || exit 1
+    curl -fLO "$BASE/$NAME.tar.gz" || exit 1
+    curl -fLO "$BASE/$NAME.tar.gz.sha256" || exit 1
+    sha256sum -c "$NAME.tar.gz.sha256" || exit 1
+    tar -xzf "$NAME.tar.gz" || exit 1
+    cd "$NAME" || exit 1
+    bash scripts/install.sh || exit 1
+    sacntr_mgr --version
+)
+```
+
+Keep the extracted directory for the uninstall script. The installer creates
+`~/.config/sacntr_mgr.toml` with mode 600 if absent. Existing configuration
+is validated and preserved; invalid configuration stops installation.
+
+## 3. Configure and verify
+
+Edit the installed example to reference your actual Compose projects. See
+[configuration reference](../examples/CONFIG_TOML.md) for all sections.
+
+```bash
+vi "$HOME/.config/sacntr_mgr.toml"
+sacntr_mgr --validate-config
+sacntr_mgr -l
+sacntr_mgr -l all --dry-run
+```
+
+The example is fictional. Schema validation does not verify live Compose
+files, Docker access or AGE credentials. Review the preview before operating
+on real projects. See [usage](USAGE.md).
+
+## 4. Alternative: build from source
+
+Install Git, Rust with Cargo, and a native C linker. From a source checkout
+of the desired version, run:
+
+```bash
+bash scripts/build.sh native && bash scripts/install.sh
+```
+
+For cross-builds from AMD64, install `gcc-aarch64-linux-gnu`,
+`libc6-dev-arm64-cross` and the Rust ARM64 target. See the
+[development guide](DEVELOPMENT.md) for repository verification.
+
+## 5. Alternate installation destination
+
+From the extracted archive or built source root:
+
+```bash
+SACNTR_MGR_INSTALL_DIR="$HOME/.local/bin" bash scripts/install.sh
+"$HOME/.local/bin/sacntr_mgr" --version
+```
+
+Ensure the directory is on your PATH if using the bare command name.
+The default destination is `/usr/local/bin`.
+
+## 6. Uninstall
+
+From the extracted archive or source root, run:
+
+```bash
+bash scripts/uninstall.sh
+```
+
+For an alternate installation, use the same destination:
+
+```bash
+SACNTR_MGR_INSTALL_DIR="$HOME/.local/bin" bash scripts/uninstall.sh
+```
+
+Uninstallation removes the executable only. It preserves user configuration
+and does not stop or remove containers.
