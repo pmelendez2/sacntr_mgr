@@ -5,6 +5,8 @@ cd "$(git rev-parse --show-toplevel)"
 python3 scripts/check-privacy.py
 python3 scripts/check-release-notes.py
 python3 scripts/check-docs.py --strict-metadata
+python3 scripts/check-doc-release.py
+python3 -m unittest discover -s tests -p 'test_documentation.py'
 if command -v gitleaks >/dev/null; then
     gitleaks git --redact=100 .
 else

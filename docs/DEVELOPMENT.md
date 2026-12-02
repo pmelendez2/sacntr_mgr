@@ -1,89 +1,98 @@
-# Development
+<!-- SPDX-License-Identifier: MIT -->
 
-## Purpose
-Describe development and release verification.
+# Development and verification
 
-## Intended Audience
-Contributors and maintainers.
+**Purpose:** Describe development, testing, version management and release procedures.
 
-Run `cargo fmt --all`, `bash scripts/verify.sh`, `bash scripts/build.sh all`
-and `bash scripts/package-release.sh`. Install cargo-audit, ShellCheck,
-Actionlint and Gitleaks. Tests use isolated configuration and mock commands.
-Enable the repository hook with `git config core.hooksPath .githooks`.
-Use signed commits on feature or fix branches and merge through PRs.
-Require signed commits and the `isolated` check on protected main.
-Keep releases private until privacy, license, CI, both architectures,
-installation and governance are verified. Signed version tags must match
-`release/VERSION`. Release automation creates a draft for final review.
-Review and publish it only after the milestone is verified.
+**Intended audience:** Contributors and maintainers.
 
+
+## Development environment
+
+Install Rust with Cargo, rustfmt, Clippy, Python 3.11 or newer, a native C
+linker, cargo-audit, ShellCheck, Actionlint and Gitleaks. For ARM64 builds on
+AMD64, install the cross compiler and development libc, then add both targets.
+
+```bash
+rustup target add x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu
+git config core.hooksPath .githooks
+cargo fmt --all
+bash scripts/verify.sh
+bash scripts/build.sh all
+bash scripts/package-release.sh
+python3 scripts/check-package.py
+bash tests/test_install_lifecycle.sh
+```
+
+Tests use isolated configuration and mock commands or safe previews.
+Do not commit private data. Use signed commits on feature or fix branches,
+merge through pull requests and enforce signed commits and the `isolated`
+check on protected main. See [AI usage](../AIUSAGE.md).
+
+## Documentation verification
+
+```bash
+python3 scripts/check-docs.py --strict-metadata
+python3 scripts/check-doc-release.py
+python3 scripts/manage_doc_versions.py --check
+python3 -m unittest discover -s tests -p 'test_*.py'
+```
+
+Static tests verify document inventory, headings, tables, links, version
+references, CLI contracts, configuration and installation examples. Full CI
+also executes documented preview commands against the compiled application.
+Package validation checks distribution completeness and archive checksums.
+These checks supplement, rather than replace, human review of prose.
+
+## Version management
+
+The source authority is `release/VERSION`. Update Cargo package and lock
+versions together when preparing a new release. Synchronize marked document
+versions using:
+
+```bash
+python3 scripts/manage_doc_versions.py --sync
+python3 scripts/manage_doc_versions.py --check
+```
+
+Create the matching release notes and review release links. Historical release
+notes and dated verification records are not rewritten by synchronization.
 
 ## Continuous integration
 
-CI and release workflows share a version-pinned build setup action.
+Documentation-only pull requests skip compilation while publication and
+static checks remain active. Full CI verifies application behavior, security,
+both architectures, packages and isolated installation. The shared setup
+pins the Rust toolchain and uses precompiled cargo-audit. Successful main
+builds populate the Cargo cache; PRs may restore it but do not publish it.
+Release builds use clean compilation environments.
 
-Full CI verifies formatting, compilation, Clippy, automated tests,
-dependency auditing, privacy, shell scripts, both architectures,
-release packages and the isolated installation lifecycle.
+| Verified execution | Duration |
+| --- | ---: |
+| Original full CI | 450 seconds |
+| Optimized cold-cache main | 81 seconds |
+| Optimized warm-cache main | 90 seconds |
+| Documentation-only PR | 20 seconds |
+| Final main CI before documentation correction | 60 seconds |
 
-Documentation-only pull requests skip application compilation.
-Publication and documentation checks remain active.
-
-Cargo dependencies and compilation artifacts are cached for routine CI.
-Only successful main-branch builds populate shared caches. Production
-release builds do not restore or save CI compilation caches.
+Combined verification and compilation decreased from 40 to 24 seconds after
+cache restoration. External package mirrors affect overall duration.
 
 ## Third-party notices
 
-Regenerate dependency license notices whenever Cargo.lock changes:
+Regenerate when Cargo.lock changes:
 
 ```bash
 python3 scripts/generate-third-party-notices.py
 python3 scripts/generate-third-party-notices.py --check
 ```
 
-Review the generated notices before committing dependency changes.
+Review generated notices before committing. Automated checks do not replace
+legal review.
 
-Release archives include the application license and third-party notices.
+## Release process
 
-## Installation regression testing
-
-After building and packaging both architectures, execute:
-
-```bash
-bash tests/test_install_lifecycle.sh
-```
-
-This uses an isolated temporary home and installation directory.
-It does not modify production binaries or container configurations.
-
-## CI performance and cache verification
-
-The shared build environment action installs missing system
-prerequisites, configures the pinned Rust toolchain, restores
-the Cargo cache, and installs the precompiled dependency
-audit tool.
-
-Full CI validates application behavior, dependency security,
-AMD64 and ARM64 builds, release packages, and the installation
-lifecycle.
-
-Initial CI performance measurements:
-
-| Execution | Duration |
-| --- | ---: |
-| Original full CI baseline | 450 seconds |
-| Optimized main branch, cold cache | 81 seconds |
-| Optimized main branch, warm cache | 90 seconds |
-
-Combined application verification and compilation decreased
-from 40 seconds to 24 seconds after cache restoration.
-
-Overall execution time varies with runner availability and
-external package repository performance. Cache effectiveness
-should be evaluated using confirmed cache restoration and
-application build timings rather than total execution time alone.
-
-The shared Cargo cache is populated by successful main branch
-builds. Pull requests can restore the cache without publishing
-new cache entries.
+Use a signed version tag matching `release/VERSION` only after the target
+commit passes CI and publication checks. Release automation generates a draft;
+independently verify assets and checksums before publishing. Native ARM64
+runtime acceptance is separate from cross-build verification.

@@ -9,6 +9,7 @@ cargo fmt --all --check
 cargo check --locked --all-targets
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked --all-targets
+bash tests/test_documentation_examples.sh
 # Run documentation tests only for library targets.
 metadata=$(cargo metadata --locked --no-deps --format-version 1)
 

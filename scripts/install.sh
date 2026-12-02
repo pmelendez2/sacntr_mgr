@@ -17,7 +17,7 @@ fi
 config="$HOME/.config/sacntr_mgr.toml"
 legacy="$HOME/.config/sacntr_mgr/sacntr_mgr.toml"
 if [[ ! -e $config && ! -L $config && -f $legacy ]]; then
-    echo 'Existing configuration needs migration; see docs/INSTALLATION.md.' >&2
+    echo 'Existing configuration requires review; use ~/.config/sacntr_mgr.toml.' >&2
     exit 1
 fi
 mkdir -p "$HOME/.config"

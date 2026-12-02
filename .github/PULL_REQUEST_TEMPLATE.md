@@ -11,6 +11,10 @@ Describe the behavior or documentation changed.
 
 Provide actual tests run, evidence, or a clear reason they do not apply.
 
+## AI assistance
+
+Disclose material AI assistance and the verification performed, or state none.
+
 ## Security and privacy
 
 Describe credential, personal-data, dependency, and production-data impact.

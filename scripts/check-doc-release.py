@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,7 +49,11 @@ def main() -> int:
     print(f'Checked {count} Markdown files against release/VERSION={version}')
     for msg in problems:
         print('ERROR: ' + msg)
-    return int(bool(problems))
+    if problems:
+        return 1
+    return subprocess.call([sys.executable,
+                            str(ROOT / "scripts/manage_doc_versions.py"),
+                            "--check"])
 
 
 if __name__ == '__main__':
