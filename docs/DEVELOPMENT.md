@@ -167,6 +167,42 @@ duration.
 These measurements precede the separate artifact transfer and required
 acceptance jobs. Their startup and transfer overhead is not included.
 
+### Artifact-aware CI performance
+
+The following measurements were recorded during GitHub Actions
+maintenance acceptance on December 2, 2026.
+
+| Component | Full PR | Full main |
+| --- | ---: | ---: |
+| Environment setup | 477 seconds | 58 seconds |
+| Application verification | 17 seconds | 6 seconds |
+| Architecture builds | 33 seconds | 16 seconds |
+| Artifact upload | 2 seconds | 3 seconds |
+| Complete verification job | 545 seconds | 104 seconds |
+| Artifact transfer job | 7 seconds | 7 seconds |
+| Required acceptance gate | 4 seconds | 10 seconds |
+| Combined job duration | 556 seconds | 121 seconds |
+
+The PR experienced a Cargo cache miss and prolonged system
+prerequisite installation. Main restored the Cargo cache
+successfully and completed environment setup substantially faster.
+
+These are observed execution durations, not controlled benchmarks.
+Runner provisioning, package installation and cache availability
+affect performance. Combined job duration excludes scheduling
+delays between jobs.
+
+Both executions successfully verified release packages before
+upload and after independent download. The transferred artifact
+digest and both package checksums matched.
+
+Verification references:
+
+- [Full PR CI](https://github.com/pmelendez2/sacntr_mgr/actions/runs/46964631761)
+- [Full main CI](https://github.com/pmelendez2/sacntr_mgr/actions/runs/46978434911)
+- [Maintenance PR](https://github.com/pmelendez2/sacntr_mgr/pull/28)
+
+
 ## Third-party notices
 
 Regenerate when Cargo.lock changes, including dependency updates:
