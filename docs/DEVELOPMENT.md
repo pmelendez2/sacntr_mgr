@@ -60,12 +60,28 @@ notes and dated verification records are not rewritten by synchronization.
 
 ## Continuous integration
 
-Documentation-only pull requests skip compilation while publication and
-static checks remain active. Full CI verifies application behavior, security,
-both architectures, packages and isolated installation. The shared setup
-pins the Rust toolchain and uses precompiled cargo-audit. Successful main
-builds populate the Cargo cache; PRs may restore it but do not publish it.
-Release builds use clean compilation environments.
+Documentation-only pull requests and main pushes skip compilation
+while publication and static checks remain active.
+
+Pull requests are classified using their merge base and head commit.
+Main pushes are classified using the complete previous-to-current
+commit range.
+
+When the change range cannot be resolved or classified, CI defaults
+to full verification. This includes missing previous commits, invalid
+commit references and empty change ranges.
+
+Full CI verifies application behavior, security, both architectures,
+packages and isolated installation. The shared setup pins the Rust
+toolchain and uses precompiled cargo-audit.
+
+Successful full main builds populate the Cargo cache. Pull requests
+may restore the cache but do not update it.
+
+The required `isolated` check remains active for both full and
+documentation-only changes.
+
+Release workflows always use clean, uncached compilation environments.
 
 | Verified execution | Duration |
 | --- | ---: |
