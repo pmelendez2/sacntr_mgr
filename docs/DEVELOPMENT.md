@@ -20,7 +20,7 @@ cargo fmt --all
 bash scripts/verify.sh
 bash scripts/build.sh all
 bash scripts/package-release.sh
-python3 scripts/check-package.py
+bash scripts/check-release-artifacts.sh
 bash tests/test_install_lifecycle.sh
 ```
 
@@ -71,17 +71,65 @@ When the change range cannot be resolved or classified, CI defaults
 to full verification. This includes missing previous commits, invalid
 commit references and empty change ranges.
 
-Full CI verifies application behavior, security, both architectures,
-packages and isolated installation. The shared setup pins the Rust
-toolchain and uses precompiled cargo-audit.
+### CI jobs
 
-Successful full main builds populate the Cargo cache. Pull requests
-may restore the cache but do not update it.
+| Job | Documentation-only plan | Full plan |
+| --- | --- | --- |
+| `verify` | Publication and static checks | Complete verification |
+| `artifact-transfer` | Skipped | Download and verify packages |
+| `isolated` | Required acceptance gate | Required acceptance gate |
 
-The required `isolated` check remains active for both full and
-documentation-only changes.
+The `verify` job classifies changes and executes the applicable checks.
+Full verification includes application behavior, security, both
+architectures, release packages and isolated installation.
 
-Release workflows always use clean, uncached compilation environments.
+The shared setup pins the Rust toolchain and uses precompiled
+cargo-audit. Successful full main builds populate the Cargo cache.
+Pull requests may restore the cache but do not update it.
+
+Full verification uploads both release archives and their SHA-256
+checksum files. The separate `artifact-transfer` job downloads and
+independently verifies the four expected files.
+
+The `isolated` job remains the required branch protection check.
+It evaluates the selected CI plan and upstream job results.
+
+### Required CI acceptance
+
+| Plan | Verification result | Artifact transfer | Acceptance |
+| --- | --- | --- | --- |
+| Documentation | Success | Skipped | Pass |
+| Full | Success | Success | Pass |
+| All other combinations | Any | Any | Fail |
+
+Missing or invalid plans, failed verification and unexpected artifact
+transfer results prevent successful required CI acceptance.
+
+The acceptance logic is implemented in:
+
+    bash scripts/check-ci-results.sh
+
+The script consumes the CI plan and upstream job results through
+environment variables. Automated regression tests exercise valid,
+invalid, missing, failed, cancelled and skipped results.
+
+### Release artifact verification
+
+Use the following command after creating release packages:
+
+    bash scripts/check-release-artifacts.sh
+
+The artifact verifier requires exactly four files: AMD64 and ARM64
+release archives and their corresponding SHA-256 checksum files.
+
+It rejects missing or unexpected files, directories and symbolic links.
+It also validates archive contents, binary architecture and checksums.
+
+Keep downloaded releases and historical verification files outside
+the package output directory, `dist/`.
+
+Automated regression tests exercise valid and corrupted packages,
+incorrect architecture, missing contents and unexpected artifacts.
 
 ### CI verification scope
 
@@ -89,13 +137,20 @@ A successful documentation-only `isolated` check confirms that
 publication, security and static documentation checks passed.
 It does not indicate that application binaries were rebuilt.
 
-Review the Classify changes step and subsequent job steps to
-confirm the selected verification scope. Documentation-only
-runs skip compilation, release packaging and installation
-lifecycle testing.
+Review the Classify changes step in the `verify` job to confirm
+the selected verification scope.
+
+Documentation-only runs skip compilation, release packaging,
+installation lifecycle testing and artifact transfer.
+
+Full CI verifies packages before upload and after download.
+CI artifact transfer does not create or publish GitHub releases.
 
 Release verification remains independent of documentation-only
-CI results.
+CI results. Release workflows always use clean, uncached compilation
+environments and verify downloaded artifacts before draft creation.
+
+### Historical CI performance
 
 | Verified execution | Duration |
 | --- | ---: |
@@ -105,20 +160,28 @@ CI results.
 | Documentation-only PR | 20 seconds |
 | Final main CI before documentation correction | 60 seconds |
 
-Combined verification and compilation decreased from 40 to 24 seconds after
-cache restoration. External package mirrors affect overall duration.
+Combined verification and compilation decreased from 40 to 24 seconds
+after cache restoration. External package mirrors affect overall
+duration.
+
+These measurements precede the separate artifact transfer and required
+acceptance jobs. Their startup and transfer overhead is not included.
 
 ## Third-party notices
 
-Regenerate when Cargo.lock changes:
+Regenerate when Cargo.lock changes, including dependency updates:
 
 ```bash
 python3 scripts/generate-third-party-notices.py
 python3 scripts/generate-third-party-notices.py --check
 ```
 
-Review generated notices before committing. Automated checks do not replace
-legal review.
+Review generated notices and execute the complete verification script
+before committing dependency changes:
+
+    bash scripts/verify.sh
+
+Automated checks do not replace legal review.
 
 ## Release process
 
