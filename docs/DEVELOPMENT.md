@@ -83,6 +83,20 @@ documentation-only changes.
 
 Release workflows always use clean, uncached compilation environments.
 
+### CI verification scope
+
+A successful documentation-only `isolated` check confirms that
+publication, security and static documentation checks passed.
+It does not indicate that application binaries were rebuilt.
+
+Review the Classify changes step and subsequent job steps to
+confirm the selected verification scope. Documentation-only
+runs skip compilation, release packaging and installation
+lifecycle testing.
+
+Release verification remains independent of documentation-only
+CI results.
+
 | Verified execution | Duration |
 | --- | ---: |
 | Original full CI | 450 seconds |
