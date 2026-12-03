@@ -52,6 +52,14 @@ runs:
           packages+=(shellcheck)
         fi
 
+        if ! command -v shfmt >/dev/null; then
+          packages+=(shfmt)
+        fi
+
+        if ! command -v black >/dev/null; then
+          packages+=(black)
+        fi
+
         if (( ${#packages[@]} > 0 )); then
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -62,6 +70,8 @@ runs:
 
         aarch64-linux-gnu-gcc --version
         shellcheck --version
+        shfmt --version
+        black --version
 
     - name: Verify ARM64 cross-linking
       shell: bash

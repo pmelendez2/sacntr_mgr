@@ -14,7 +14,7 @@ use zeroize::Zeroize;
 #[command(version, about = "Standalone Docker container manager")]
 #[command(group(ArgGroup::new("action").args(["list", "stop", "up"])))]
 struct Cli {
-    /// Configuration file (default: ~/.config/sacntr_mgr.toml)
+    /// Configuration file (default: ~/.config/sacntr_mgr/sacntr_mgr.toml)
     #[arg(short, long)]
     config: Option<PathBuf>,
     /// Show commands without executing Docker or AGE
@@ -39,7 +39,7 @@ struct Cli {
 fn default_config_path() -> Result<PathBuf, String> {
     std::env::var_os("HOME")
         .map(PathBuf::from)
-        .map(|home| home.join(".config/sacntr_mgr.toml"))
+        .map(|home| home.join(".config/sacntr_mgr/sacntr_mgr.toml"))
         .ok_or_else(|| "HOME environment variable is not set".to_string())
 }
 

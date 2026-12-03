@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """Check local Markdown links and basic project doc metadata."""
+
 from __future__ import annotations
 
 import argparse
@@ -20,10 +21,14 @@ def main() -> int:
     failures: list[str] = []
     warnings: list[str] = []
     paths = sorted(ROOT.rglob("*.md"))
-    paths = [p for p in paths if not any(
-        item in {"target", ".git", "dist", "node_modules"}
-        for item in p.relative_to(ROOT).parts
-    )]
+    paths = [
+        p
+        for p in paths
+        if not any(
+            item in {"target", ".git", "dist", "node_modules"}
+            for item in p.relative_to(ROOT).parts
+        )
+    ]
     for path in paths:
         content = path.read_text(encoding="utf-8")
         rel = path.relative_to(ROOT)
@@ -31,11 +36,12 @@ def main() -> int:
             pass
         # ADRs have their own record format; templates and generated
         # changelogs are not required to use user-facing doc metadata.
-        is_adr = len(rel.parts) > 1 and rel.parts[:2] == (
-            "docs", "adr"
-        )
-        if (rel.parts[0] in {"docs", "profiles"} and not is_adr
-                and rel.name != "README.md"):
+        is_adr = len(rel.parts) > 1 and rel.parts[:2] == ("docs", "adr")
+        if (
+            rel.parts[0] in {"docs", "profiles"}
+            and not is_adr
+            and rel.name != "README.md"
+        ):
             if not re.search(
                 r"(?im)^(?:#{2,6}\s+Purpose\b|[^\n]*\bPurpose\s*:)",
                 content,
@@ -48,9 +54,9 @@ def main() -> int:
                 warnings.append(f"{rel}: missing Intended Audience")
         for raw in LINK.findall(content):
             dest = raw.strip().split()[0].strip("<>")
-            if (not dest or dest.startswith((
-                "#", "https://", "http://", "mailto:", "data:"
-            ))):
+            if not dest or dest.startswith(
+                ("#", "https://", "http://", "mailto:", "data:")
+            ):
                 continue
             target = unquote(dest.split("#", 1)[0].split("?", 1)[0])
             if target and not (path.parent / target).exists():

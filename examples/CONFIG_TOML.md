@@ -9,7 +9,7 @@
 
 ## Configuration file
 
-The installer creates `~/.config/sacntr_mgr.toml` if absent. Edit this file
+The installer creates `~/.config/sacntr_mgr/sacntr_mgr.toml` if absent. Edit this file
 for your host. For manual configuration, use the distributed
 [sacntr_mgr.example.toml](sacntr_mgr.example.toml) as a template; do not
 replace an existing configuration. All example paths and names are fictional.
@@ -17,7 +17,7 @@ replace an existing configuration. All example paths and names are fictional.
 ## Complete example
 
 ```toml
-# Copy to ~/.config/sacntr_mgr.toml and edit before use.
+# Copy to ~/.config/sacntr_mgr/sacntr_mgr.toml and edit before use.
 [runtime]
 since_time = "10m"
 log_tail = 100

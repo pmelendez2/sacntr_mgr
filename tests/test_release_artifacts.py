@@ -10,7 +10,6 @@ import tarfile
 import tempfile
 import unittest
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -30,9 +29,7 @@ class TestReleaseArtifacts(unittest.TestCase):
         release.mkdir()
 
         self.version = "0.1.0"
-        (release / "VERSION").write_text(
-            self.version + "\n"
-        )
+        (release / "VERSION").write_text(self.version + "\n")
 
         for name in (
             "check-release-artifacts.sh",
@@ -48,17 +45,10 @@ class TestReleaseArtifacts(unittest.TestCase):
             ("x86_64", 62),
             ("aarch64", 183),
         ):
-            self.archives[arch] = self.create_package(
-                arch, machine
-            )
+            self.archives[arch] = self.create_package(arch, machine)
 
-    def create_package(
-        self, arch, machine, omit=None
-    ):
-        name = (
-            f"sacntr_mgr-{self.version}-"
-            f"{arch}-unknown-linux-gnu"
-        )
+    def create_package(self, arch, machine, omit=None):
+        name = f"sacntr_mgr-{self.version}-" f"{arch}-unknown-linux-gnu"
 
         archive = self.dist / f"{name}.tar.gz"
 
@@ -93,9 +83,7 @@ class TestReleaseArtifacts(unittest.TestCase):
             binary = bytearray(64)
             binary[:4] = b"\x7fELF"
             binary[4:6] = b"\x02\x01"
-            binary[18:20] = machine.to_bytes(
-                2, "little"
-            )
+            binary[18:20] = machine.to_bytes(2, "little")
 
             self.add_member(
                 package,
@@ -116,18 +104,12 @@ class TestReleaseArtifacts(unittest.TestCase):
 
     @staticmethod
     def checksum_path(archive):
-        return archive.with_name(
-            archive.name + ".sha256"
-        )
+        return archive.with_name(archive.name + ".sha256")
 
     def write_checksum(self, archive):
-        digest = hashlib.sha256(
-            archive.read_bytes()
-        ).hexdigest()
+        digest = hashlib.sha256(archive.read_bytes()).hexdigest()
 
-        self.checksum_path(archive).write_text(
-            f"{digest}  {archive.name}\n"
-        )
+        self.checksum_path(archive).write_text(f"{digest}  {archive.name}\n")
 
     def verify(self):
         return subprocess.run(
@@ -169,16 +151,12 @@ class TestReleaseArtifacts(unittest.TestCase):
         self.assert_rejected()
 
     def test_missing_checksum(self):
-        self.checksum_path(
-            self.archives["x86_64"]
-        ).unlink()
+        self.checksum_path(self.archives["x86_64"]).unlink()
 
         self.assert_rejected()
 
     def test_unexpected_file(self):
-        (self.dist / "unexpected.txt").write_text(
-            "Synthetic fixture\n"
-        )
+        (self.dist / "unexpected.txt").write_text("Synthetic fixture\n")
         self.assert_rejected()
 
     def test_unexpected_directory(self):
@@ -200,9 +178,7 @@ class TestReleaseArtifacts(unittest.TestCase):
     def test_corrupted_checksum(self):
         archive = self.archives["aarch64"]
 
-        self.checksum_path(archive).write_text(
-            f"{'0' * 64}  {archive.name}\n"
-        )
+        self.checksum_path(archive).write_text(f"{'0' * 64}  {archive.name}\n")
 
         self.assert_rejected()
 
@@ -211,9 +187,7 @@ class TestReleaseArtifacts(unittest.TestCase):
         self.assert_rejected()
 
     def test_missing_required_package_member(self):
-        self.create_package(
-            "x86_64", 62, omit="LICENSE"
-        )
+        self.create_package("x86_64", 62, omit="LICENSE")
         self.assert_rejected()
 
     def test_invalid_archive_with_valid_checksum(self):

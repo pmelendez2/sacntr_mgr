@@ -8,8 +8,7 @@ cd "$(dirname "$0")/.."
 version=$(cat release/VERSION)
 
 expected=$(
-    for arch in aarch64 x86_64
-    do
+    for arch in aarch64 x86_64; do
         package="sacntr_mgr-${version}-${arch}"
         package="${package}-unknown-linux-gnu.tar.gz"
         printf '%s\n' "$package" "${package}.sha256"
@@ -30,8 +29,7 @@ if [[ "$actual" != "$expected" ]]; then
     exit 1
 fi
 
-for file in dist/*
-do
+for file in dist/*; do
     test -f "$file"
     test ! -L "$file"
 done

@@ -7,7 +7,6 @@ from pathlib import Path
 import subprocess
 import unittest
 
-
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "check-ci-results.sh"
 
@@ -41,9 +40,7 @@ class TestCIResults(unittest.TestCase):
             ("full", "success", "success"),
         }
 
-        for values in itertools.product(
-            plans, results, results
-        ):
+        for values in itertools.product(plans, results, results):
             with self.subTest(values=values):
                 result = self.run_gate(*values)
                 expected = values in accepted
@@ -70,9 +67,7 @@ class TestCIResults(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
 
     def test_docs_acceptance_marker(self):
-        result = self.run_gate(
-            "docs", "success", "skipped"
-        )
+        result = self.run_gate("docs", "success", "skipped")
 
         self.assertEqual(result.returncode, 0)
         self.assertIn(
@@ -81,9 +76,7 @@ class TestCIResults(unittest.TestCase):
         )
 
     def test_full_acceptance_marker(self):
-        result = self.run_gate(
-            "full", "success", "success"
-        )
+        result = self.run_gate("full", "success", "success")
 
         self.assertEqual(result.returncode, 0)
         self.assertIn(

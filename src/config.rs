@@ -63,8 +63,10 @@ pub enum ConfigError {
     #[error("failed to read config file {path}: {source}")]
     Read { path: String, source: std::io::Error },
 
-    #[error("failed to parse config file {path}; check schema and TOML syntax")]
-    Parse { path: String, source: toml::de::Error },
+    #[error(
+        "failed to parse config file {path}{location}; check schema and TOML syntax"
+    )]
+    Parse { path: String, location: String, source: Box<toml::de::Error> },
 
     // TOML parsed successfully, but the configuration is unusable
     #[error("invalid configuration: {0}")]
@@ -168,8 +170,30 @@ pub fn load_config<P: AsRef<Path>>(path: P) -> Result<Config, ConfigError> {
 
     // Parse into Config instead of immediately returning
     // toml::from_str()
-    let config: Config = toml::from_str(&contents)
-        .map_err(|source| ConfigError::Parse { path: path_string, source })?;
+    let config: Config = toml::from_str(&contents).map_err(|source| {
+        // Report the error location without exposing configuration values.
+        let location = source
+            .span()
+            .and_then(|span| contents.get(..span.start))
+            .map(|prefix| {
+                let line =
+                    prefix.bytes().filter(|byte| *byte == b'\n').count() + 1;
+
+                let column = prefix
+                    .rsplit('\n')
+                    .next()
+                    .map_or(1, |value| value.chars().count() + 1);
+
+                format!(" at line {line}, column {column}")
+            })
+            .unwrap_or_else(|| " (location unavailable)".to_string());
+
+        ConfigError::Parse {
+            path: path_string,
+            location,
+            source: Box::new(source),
+        }
+    })?;
 
     // Validate all configuration fields after TOML parsing.
     config.validate()?;

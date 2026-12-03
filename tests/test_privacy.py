@@ -7,11 +7,7 @@ import sys
 import tempfile
 import unittest
 
-
-SCANNER = (
-    Path(__file__).resolve().parents[1]
-    / "scripts/check-privacy.py"
-)
+SCANNER = Path(__file__).resolve().parents[1] / "scripts/check-privacy.py"
 
 
 class PrivacyTests(unittest.TestCase):
@@ -37,9 +33,11 @@ class PrivacyTests(unittest.TestCase):
             )
 
     def test_generic_example(self):
-        result = self.scan({
-            "example.toml": 'host = "example.com"\n',
-        })
+        result = self.scan(
+            {
+                "example.toml": 'host = "example.com"\n',
+            }
+        )
         self.assertEqual(result.returncode, 0, result.stdout)
 
     def test_private_ipv4_ranges(self):

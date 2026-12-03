@@ -1,35 +1,105 @@
 <!-- SPDX-License-Identifier: MIT -->
 
-# Development and verification
+# Development Guide
 
-**Purpose:** Describe development, testing, version management and release procedures.
+**Purpose:**
 
-**Intended audience:** Contributors and maintainers.
+Define development, source formatting, verification, security,
+CI/CD and release management standards for sacntr_mgr.
 
+**Intended audience:**
 
-## Development environment
+Developers, contributors and repository maintainers responsible
+for implementing, testing and publishing sacntr_mgr.
 
-Install Rust with Cargo, rustfmt, Clippy, Python 3.11 or newer, a native C
-linker, cargo-audit, ShellCheck, Actionlint and Gitleaks. For ARM64 builds on
-AMD64, install the cross compiler and development libc, then add both targets.
+## Source formatting
+
+All source code and scripts must remain readable, maintainable,
+and consistently formatted.
+
+Use an 80-column target where practical.
+
+### Rust
+
+- Use the repository Rust formatting configuration.
+- Run Cargo formatting before committing.
+- Resolve all Clippy warnings.
+- Do not suppress warnings without documented justification.
+
+### Shell scripts
+
+- Use four spaces for indentation.
+- Separate logical sections with blank lines.
+- Expand conditional and control-flow blocks.
+- Use descriptive comments where they improve readability.
+- Validate scripts with Bash and ShellCheck.
+- Format scripts with shfmt.
+
+### Python
+
+- Use four spaces for indentation.
+- Format Python source using Black.
+- Follow the settings defined in pyproject.toml.
+- Use explicit validation errors for release verification.
+
+## Development prerequisites
+
+Development verification requires:
+
+- Rust, Cargo, rustfmt and Clippy
+- Python 3.11 or newer
+- Black
+- shfmt
+- ShellCheck
+- cargo-audit
+- Gitleaks
+- Actionlint (used by CI)
+- Git and a native C linker
+- AMD64 and ARM64 build prerequisites
+
+Install the native build prerequisites and, for ARM64 cross-builds on AMD64,
+`gcc-aarch64-linux-gnu` and `libc6-dev-arm64-cross`.
 
 ```bash
 rustup target add x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu
 git config core.hooksPath .githooks
-cargo fmt --all
-bash scripts/verify.sh
-bash scripts/build.sh all
-bash scripts/package-release.sh
-bash scripts/check-release-artifacts.sh
-bash tests/test_install_lifecycle.sh
 ```
 
-Tests use isolated configuration and mock commands or safe previews.
-Do not commit private data. Use signed commits on feature or fix branches,
-merge through pull requests and enforce signed commits and the `isolated`
-check on protected main. See [AI usage](../AIUSAGE.md).
+The shared CI setup pins Rust and cargo-audit and installs missing system
+prerequisites. Check formatter versions when diagnosing differences between
+local and CI formatting results.
+
+## Formatting commands
+
+Execute from the repository root:
+
+```bash
+cargo fmt --all
+
+shfmt -i 4 -ci -w \
+    scripts/*.sh \
+    tests/*.sh \
+    .githooks/pre-push
+
+black scripts/*.py tests/*.py
+
+git diff --check
+```
+
+## Development verification
+
+Execute the comprehensive verification script:
+
+```bash
+bash scripts/verify.sh
+```
+
+Do not commit source changes until the applicable verification
+checks pass.
 
 ## Documentation verification
+
+Run the metadata, version and regression checks from the repository root:
 
 ```bash
 python3 scripts/check-docs.py --strict-metadata
@@ -38,40 +108,39 @@ python3 scripts/manage_doc_versions.py --check
 python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
-Static tests verify document inventory, headings, tables, links, version
-references, CLI contracts, configuration and installation examples. Full CI
-also executes documented preview commands against the compiled application.
-Package validation checks distribution completeness and archive checksums.
-These checks supplement, rather than replace, human review of prose.
+Static tests verify document inventory, required headings, tables, links,
+version references, CLI contracts, configuration and installation examples.
+Full CI also executes documented preview commands against the compiled
+application. Review prose and examples as well as automated results.
 
-## Version management
+## Configuration privacy
 
-The source authority is `release/VERSION`. Update Cargo package and lock
-versions together when preparing a new release. Synchronize marked document
-versions using:
+Use synthetic configuration fixtures in all repository tests
+and documentation examples.
 
-```bash
-python3 scripts/manage_doc_versions.py --sync
-python3 scripts/manage_doc_versions.py --check
-```
+Do not commit personal configuration files, hostnames,
+credentials, identity files or private infrastructure paths.
 
-Create the matching release notes and review release links. Historical release
-notes and dated verification records are not rewritten by synchronization.
+Configuration parsing diagnostics must not disclose
+configuration values.
 
-## Continuous integration
+## CI/CD
 
-Documentation-only pull requests and main pushes skip compilation
-while publication and static checks remain active.
+CI classifies changes conservatively.
 
-Pull requests are classified using their merge base and head commit.
-Main pushes are classified using the complete previous-to-current
-commit range.
+Documentation-only changes skip application compilation and
+release packaging while retaining publication and documentation
+checks.
 
-When the change range cannot be resolved or classified, CI defaults
-to full verification. This includes missing previous commits, invalid
-commit references and empty change ranges.
+Application, script, build configuration and workflow changes
+require full verification.
 
-### CI jobs
+Release builds use a clean build environment without restoring
+the development Cargo cache.
+
+The isolated CI job is the required acceptance gate.
+
+### CI jobs and acceptance
 
 | Job | Documentation-only plan | Full plan |
 | --- | --- | --- |
@@ -79,81 +148,20 @@ commit references and empty change ranges.
 | `artifact-transfer` | Skipped | Download and verify packages |
 | `isolated` | Required acceptance gate | Required acceptance gate |
 
-The `verify` job classifies changes and executes the applicable checks.
-Full verification includes application behavior, security, both
-architectures, release packages and isolated installation.
+Pull requests use the merge base and head commit; main pushes use the
+previous-to-current commit range. Unresolved, empty or unsupported ranges
+select full verification. Successful full main builds populate the Cargo
+cache; pull requests may restore it but do not update it.
 
-The shared setup pins the Rust toolchain and uses precompiled
-cargo-audit. Successful full main builds populate the Cargo cache.
-Pull requests may restore the cache but do not update it.
-
-Full verification uploads both release archives and their SHA-256
-checksum files. The separate `artifact-transfer` job downloads and
-independently verifies the four expected files.
-
-The `isolated` job remains the required branch protection check.
-It evaluates the selected CI plan and upstream job results.
-
-### Required CI acceptance
-
-| Plan | Verification result | Artifact transfer | Acceptance |
-| --- | --- | --- | --- |
-| Documentation | Success | Skipped | Pass |
-| Full | Success | Success | Pass |
-| All other combinations | Any | Any | Fail |
-
-Missing or invalid plans, failed verification and unexpected artifact
-transfer results prevent successful required CI acceptance.
-
-The acceptance logic is implemented in:
-
-    bash scripts/check-ci-results.sh
-
-The script consumes the CI plan and upstream job results through
-environment variables. Automated regression tests exercise valid,
-invalid, missing, failed, cancelled and skipped results.
-
-### Release artifact verification
-
-Use the following command after creating release packages:
-
-    bash scripts/check-release-artifacts.sh
-
-The artifact verifier requires exactly four files: AMD64 and ARM64
-release archives and their corresponding SHA-256 checksum files.
-
-It rejects missing or unexpected files, directories and symbolic links.
-It also validates archive contents, binary architecture and checksums.
-
-Keep downloaded releases and historical verification files outside
-the package output directory, `dist/`.
-
-Automated regression tests exercise valid and corrupted packages,
-incorrect architecture, missing contents and unexpected artifacts.
-
-### CI verification scope
-
-A successful documentation-only `isolated` check confirms that
-publication, security and static documentation checks passed.
-It does not indicate that application binaries were rebuilt.
-
-Review the Classify changes step in the `verify` job to confirm
-the selected verification scope.
-
-Documentation-only runs skip compilation, release packaging,
-installation lifecycle testing and artifact transfer.
-
-Full CI verifies packages before upload and after download.
-CI artifact transfer does not create or publish GitHub releases.
-
-Release verification remains independent of documentation-only
-CI results. Release workflows always use clean, uncached compilation
-environments and verify downloaded artifacts before draft creation.
+The required gate accepts a successful documentation plan with artifact
+transfer skipped, or a successful full plan with successful artifact
+transfer. Other combinations fail. Full CI checks packages before upload
+and after independent download. CI artifacts do not publish releases.
 
 ### Historical CI performance
 
 | Verified execution | Duration |
-| --- | ---: |
+| --- | --- |
 | Original full CI | 450 seconds |
 | Optimized cold-cache main | 81 seconds |
 | Optimized warm-cache main | 90 seconds |
@@ -161,19 +169,15 @@ environments and verify downloaded artifacts before draft creation.
 | Final main CI before documentation correction | 60 seconds |
 
 Combined verification and compilation decreased from 40 to 24 seconds
-after cache restoration. External package mirrors affect overall
-duration.
-
-These measurements precede the separate artifact transfer and required
-acceptance jobs. Their startup and transfer overhead is not included.
+after cache restoration. These measurements precede separate artifact
+transfer and acceptance jobs; their overhead is not included.
 
 ### Artifact-aware CI performance
 
-The following measurements were recorded during GitHub Actions
-maintenance acceptance on December 2, 2026.
+Recorded during maintenance acceptance on December 2, 2026:
 
 | Component | Full PR | Full main |
-| --- | ---: | ---: |
+| --- | --- | --- |
 | Environment setup | 477 seconds | 58 seconds |
 | Application verification | 17 seconds | 6 seconds |
 | Architecture builds | 33 seconds | 16 seconds |
@@ -183,18 +187,11 @@ maintenance acceptance on December 2, 2026.
 | Required acceptance gate | 4 seconds | 10 seconds |
 | Combined job duration | 556 seconds | 121 seconds |
 
-The PR experienced a Cargo cache miss and prolonged system
-prerequisite installation. Main restored the Cargo cache
-successfully and completed environment setup substantially faster.
-
-These are observed execution durations, not controlled benchmarks.
-Runner provisioning, package installation and cache availability
-affect performance. Combined job duration excludes scheduling
-delays between jobs.
-
-Both executions successfully verified release packages before
-upload and after independent download. The transferred artifact
-digest and both package checksums matched.
+The PR had a cache miss and prolonged prerequisite installation. Main
+restored the Cargo cache. Both runs verified packages before upload and
+after download; artifact digest and package checksums matched. These are
+observed durations, not controlled benchmarks, and combined job duration
+excludes scheduling delays.
 
 Verification references:
 
@@ -202,26 +199,67 @@ Verification references:
 - [Full main CI](https://github.com/pmelendez2/sacntr_mgr/actions/runs/46978434911)
 - [Maintenance PR](https://github.com/pmelendez2/sacntr_mgr/pull/28)
 
+## Repository governance
+
+- Develop changes on feature or fix branches.
+- Use signed commits.
+- Perform security and privacy checks before pushing.
+- Submit pull requests targeting protected main.
+- Require successful CI checks before merging.
+- Do not push source changes directly to main.
+
+See [AI usage](../AIUSAGE.md) for contribution requirements.
+
+## Version management
+
+The authoritative release version is stored in release/VERSION.
+
+Cargo package metadata, lockfile metadata, documentation
+version references and release notes must remain consistent.
+
+Create the matching release notes before synchronizing marked versions.
+Update Cargo package and lock metadata together with `release/VERSION`.
+Then run:
+
+```bash
+python3 scripts/manage_doc_versions.py --sync
+python3 scripts/manage_doc_versions.py --check
+python3 scripts/check-release-notes.py
+```
+
+Review release links. Historical notes and dated verification records are
+not rewritten by synchronization.
 
 ## Third-party notices
 
-Regenerate when Cargo.lock changes, including dependency updates:
+Regenerate notices when Cargo.lock changes, then review and verify them:
 
 ```bash
 python3 scripts/generate-third-party-notices.py
 python3 scripts/generate-third-party-notices.py --check
 ```
 
-Review generated notices and execute the complete verification script
-before committing dependency changes:
-
-    bash scripts/verify.sh
-
 Automated checks do not replace legal review.
 
 ## Release process
 
+Build and verify packages from the repository root. Keep older artifacts
+outside `dist/` before packaging a new version. The artifact verifier
+requires exactly two archives and their corresponding checksum files.
+
+```bash
+bash scripts/verify.sh &&
+bash scripts/build.sh all &&
+bash scripts/package-release.sh &&
+bash scripts/check-release-artifacts.sh &&
+bash tests/test_install_lifecycle.sh
+```
+
 Use a signed version tag matching `release/VERSION` only after the target
-commit passes CI and publication checks. Release automation generates a draft;
-independently verify assets and checksums before publishing. Native ARM64
-runtime acceptance is separate from cross-build verification.
+commit passes CI and publication checks. The publication check requires a
+clean worktree; use the individual development checks before committing.
+Release automation creates a draft. Independently verify assets and
+checksums before publishing.
+
+Cross-compilation does not establish native runtime acceptance.
+Report native AMD64 and ARM64 runtime verification separately.

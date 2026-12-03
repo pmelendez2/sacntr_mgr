@@ -7,7 +7,7 @@
 **Intended audience:** Users and maintainers.
 
 
-Development target: <!-- current-version:sacntr_mgr -->0.1.0<!-- /current-version:sacntr_mgr -->
+Development target: <!-- current-version:sacntr_mgr -->0.1.1<!-- /current-version:sacntr_mgr -->
 
 The project uses Semantic Versioning. `release/VERSION` is the authoritative
 machine-readable version in the source repository. Cargo package metadata,
