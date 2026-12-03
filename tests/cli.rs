@@ -76,10 +76,53 @@ fn argument_validation() {
 #[test]
 fn invalid_config_and_help() {
     let f = Fixture::new();
-    fs::write(f.0.join("config.toml"), "not valid TOML").unwrap();
+    let config = f.0.join("config.toml");
+
+    // Verify valid configuration without Docker or AGE.
+
+    let out = f.run(&["--validate-config"]);
+    assert!(out.status.success(), "{:?}", out);
+    assert!(text(&out).contains("Configuration valid"));
+
+    // Verify invalid TOML diagnostics.
+
+    fs::write(&config, "[runtime]\nlog_tail = [\n").unwrap();
+
+    let out = f.run(&["--validate-config"]);
+    assert!(!out.status.success());
+
+    let error = String::from_utf8_lossy(&out.stderr);
+
+    assert!(error.contains("failed to parse config file"));
+    assert!(error.contains("line 2, column 13"));
+    assert!(error.contains("check schema and TOML syntax"));
+
+    // Verify configuration contents are not disclosed.
+
+    assert!(!error.contains("log_tail = ["));
+    assert!(!error.contains("[runtime]"));
+
+    // Verify configuration values are not disclosed.
+
+    fs::write(&config, "[runtime]\nlog_tail = \"SYNTHETIC_PRIVATE_VALUE\"\n")
+        .unwrap();
+
+    let out = f.run(&["--validate-config"]);
+    assert!(!out.status.success());
+
+    let error = String::from_utf8_lossy(&out.stderr);
+
+    assert!(error.contains("failed to parse config file"));
+    assert!(!error.contains("SYNTHETIC_PRIVATE_VALUE"));
+
+    // Help must remain available with invalid configuration.
+
     assert!(f.run(&["-h"]).status.success());
     assert!(!f.run(&["-l"]).status.success());
-    fs::remove_file(f.0.join("config.toml")).unwrap();
+
+    // Help must also remain available without configuration.
+
+    fs::remove_file(&config).unwrap();
     assert!(f.run(&["--help"]).status.success());
 }
 #[test]

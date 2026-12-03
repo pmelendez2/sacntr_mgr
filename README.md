@@ -73,7 +73,7 @@ separate from successful cross-compilation and package checks.
 
 ## Software versions
 
-Development target: <!-- current-version:sacntr_mgr -->0.1.0<!-- /current-version:sacntr_mgr -->
+Development target: <!-- current-version:sacntr_mgr -->0.1.1<!-- /current-version:sacntr_mgr -->
 
 See [project version](VERSION.md) for version management and the
 [release notes](docs/releases/0.1.0.md) for the initial release scope.

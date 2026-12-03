@@ -7,11 +7,11 @@ trap 'rm -rf -- "$work"' EXIT
 cargo build --locked
 bin="$PWD/target/debug/sacntr_mgr"
 export HOME="$work/home"
-mkdir -p "$HOME/.config" "$work/bin"
-cp examples/sacntr_mgr.example.toml "$HOME/.config/sacntr_mgr.toml"
+mkdir -p "$HOME/.config/sacntr_mgr" "$work/bin"
+cp examples/sacntr_mgr.example.toml "$HOME/.config/sacntr_mgr/sacntr_mgr.toml"
 # Reject any unexpected external operation, even if Docker is installed.
 for command in docker age; do
-    printf '#!/bin/sh\nexit 99\n' > "$work/bin/$command"
+    printf '#!/bin/sh\nexit 99\n' >"$work/bin/$command"
     chmod +x "$work/bin/$command"
 done
 ln -s "$bin" "$work/bin/sacntr_mgr"

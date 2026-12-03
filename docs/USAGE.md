@@ -6,7 +6,6 @@
 
 **Intended audience:** Standalone container operators.
 
-
 ## Commands
 
 | Command | Behavior |
@@ -21,7 +20,7 @@
 | `sacntr_mgr -u all` | Start every configured project. |
 | `sacntr_mgr -s NAME` | Stop a project without removing containers. |
 | `sacntr_mgr -s all` | Stop every configured project. |
-| `sacntr_mgr --validate-config` | Validate configuration schema. |
+| `sacntr_mgr --validate-config` | Validate configuration syntax, schema and supported constraints. |
 
 ## Options
 
@@ -34,11 +33,17 @@
 | `-u` | `--up` | Start selected projects. |
 | `-s` | `--stop` | Stop selected projects. |
 | — | `--dry-run` | Preview operation without Docker or AGE. |
-| — | `--validate-config` | Validate schema without external commands. |
+| — | `--validate-config` | Validate configuration without external commands. |
 
 Select only one operation. Start and stop require an explicit name or `all`.
 Validation cannot be combined with an operation, selector or dry run.
-Default configuration: `~/.config/sacntr_mgr.toml`.
+Default configuration: `~/.config/sacntr_mgr/sacntr_mgr.toml`.
+
+Use `--validate-config` after installation or configuration changes and
+before managing services. Invalid TOML or schema errors return a nonzero
+status; parsing diagnostics include a line and column when available,
+without printing configuration values. Help and version remain available
+when configuration is missing or invalid.
 
 ## Examples
 
@@ -58,6 +63,7 @@ sacntr_mgr -c examples/sacntr_mgr.example.toml -s all --dry-run
 | Condition | Result |
 | --- | --- |
 | All selected operations succeed | Exit status zero. |
+| Invalid configuration | Return nonzero before service operations. |
 | Unknown service | List configured names and return nonzero. |
 | Missing selector for start or stop | Return nonzero. |
 | One or more project failures | Continue with remaining projects; return nonzero. |
@@ -65,7 +71,7 @@ sacntr_mgr -c examples/sacntr_mgr.example.toml -s all --dry-run
 Bulk operations run alphabetically and report per-project and aggregate
 results. They do not implement cross-project dependency ordering or rollback.
 Manage dependent projects individually in the necessary order. Dry runs and
-schema validation do not check live prerequisites. Status and logs use the
+configuration validation do not check live prerequisites. Status and logs use the
 configured Compose project and may require encrypted variables.
 
 See [configuration](../examples/CONFIG_TOML.md) and

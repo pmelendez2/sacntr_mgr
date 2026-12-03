@@ -1,4 +1,4 @@
-# Copy to ~/.config/sacntr_mgr.toml and edit before use.
+# Copy to ~/.config/sacntr_mgr/sacntr_mgr.toml and edit before use.
 [runtime]
 since_time = "10m"
 log_tail = 100

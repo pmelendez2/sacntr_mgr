@@ -20,13 +20,27 @@ PRIVATE_NETWORKS = tuple(
 )
 
 PROHIBITED_SUFFIXES = {
-    ".age", ".agekey", ".pem", ".key", ".zip",
-    ".p8", ".p12", ".pfx", ".secret", ".secrets",
-    ".sqlite", ".sqlite3", ".db", ".env",
+    ".age",
+    ".agekey",
+    ".pem",
+    ".key",
+    ".zip",
+    ".p8",
+    ".p12",
+    ".pfx",
+    ".secret",
+    ".secrets",
+    ".sqlite",
+    ".sqlite3",
+    ".db",
+    ".env",
 }
 
 PROHIBITED_DIRECTORIES = {
-    "private", "keys", "secrets", ".ssh",
+    "private",
+    "keys",
+    "secrets",
+    ".ssh",
 }
 
 PATTERNS = {
@@ -35,9 +49,7 @@ PATTERNS = {
     "Private key marker": r"BEGIN [A-Z ]*PRIVATE KEY",
 }
 
-IP_PATTERN = re.compile(
-    r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])"
-)
+IP_PATTERN = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
 
 
 def private_address(value):
@@ -50,23 +62,21 @@ def private_address(value):
 
 
 def tracked_paths():
-    output = subprocess.check_output(
-        ["git", "ls-files", "-z"]
-    )
-    return [
-        Path(name)
-        for name in os.fsdecode(output).split("\0")
-        if name
-    ]
+    output = subprocess.check_output(["git", "ls-files", "-z"])
+    return [Path(name) for name in os.fsdecode(output).split("\0") if name]
 
 
 def candidate_paths():
     excluded = {
-        ".git", "target", "dist", "__pycache__",
+        ".git",
+        "target",
+        "dist",
+        "__pycache__",
     }
 
     return sorted(
-        path for path in Path(".").rglob("*")
+        path
+        for path in Path(".").rglob("*")
         if (path.is_file() or path.is_symlink())
         and not excluded.intersection(path.parts)
         and path.suffix != ".zip"
@@ -105,7 +115,8 @@ def main():
             or PROHIBITED_DIRECTORIES.intersection(path.parts)
             or path.name.startswith(".env")
             or path.name.endswith(".local.toml")
-            or path.name in {
+            or path.name
+            in {
                 "sacntr_mgr.toml",
                 "implementation-source.txt",
                 ".privacy-identifiers.local",
@@ -137,15 +148,13 @@ def main():
                     failures += 1
 
             if any(
-                private_address(value)
-                for value in IP_PATTERN.findall(line)
+                private_address(value) for value in IP_PATTERN.findall(line)
             ):
                 print(f"ERROR: {path}:{number}: Private IPv4")
                 failures += 1
 
             if any(
-                value.casefold() in line.casefold()
-                for value in identifiers
+                value.casefold() in line.casefold() for value in identifiers
             ):
                 print(f"ERROR: {path}:{number}: Private identifier")
                 failures += 1

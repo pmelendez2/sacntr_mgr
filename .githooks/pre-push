@@ -1,19 +1,30 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
+#
+# Verify repository readiness before allowing publication.
+
 set -euo pipefail
+
 root="$(git rev-parse --show-toplevel)"
+
+# Verify publication readiness and dependency security.
+
 bash "$root/scripts/check-publication.sh"
 bash "$root/scripts/audit-dependencies.sh"
 
-# An explicit terminal confirmation is required for any manual push.
+# Require explicit terminal confirmation for manual pushes.
+
 if [[ ! -r /dev/tty ]]; then
-  echo 'Push blocked: no interactive confirmation terminal.' >&2
-  exit 1
+    echo "Push blocked: no interactive confirmation terminal." >&2
+    exit 1
 fi
+
 printf 'This push may expose code and history publicly. Type PUBLISH: ' \
-  > /dev/tty
-IFS= read -r answer < /dev/tty
-[[ "$answer" == PUBLISH ]] || {
-  echo 'Push cancelled.' >&2
-  exit 1
-}
+    >/dev/tty
+
+IFS= read -r answer </dev/tty
+
+if [[ "$answer" != PUBLISH ]]; then
+    echo "Push cancelled." >&2
+    exit 1
+fi
